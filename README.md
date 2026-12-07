@@ -1,82 +1,78 @@
-# 🎯 AI Math Grader: Automated Exam Assessment
+# AI Math Grader
 
-> **A real-world AI solution providing high-accuracy grading for handwritten mathematics exams.**
+A Next.js web app that grades handwritten mathematics exam solutions with vision-capable LLMs. Upload photos (including iPhone HEIC) or PDFs of a student's answers, choose the exam year, and get per-question scores and feedback in Swedish, with a PDF report for offline study.
 
-## 📖 Introduction
-This project was born at the intersection of professional growth and personal need. As a Full-Stack developer preparing for a role requiring hands-on experience with modern AI orchestration (OpenAI, LangChain, Vercel AI SDK), I decided to tackle a real-world problem: helping my daughter prepare for her competitive Hvitfeldska Spetsutbildning math entrance exam.
+It was built to help a student prepare for the Hvitfeldtska Spetsutbildning mathematics entrance test in Gothenburg, using past tests from 2010 to 2025, and as hands-on practice with OpenAI, LangChain and the Vercel AI SDK.
 
-Built in just a few hours using **Claude 3.5 Sonnet** and **Gemini 2.0 Flash**, this platform automates the grading of handwritten Swedish math solutions, providing instant pedagogical feedback and reducing the burden of manual grading.
+Live: https://math.bluehawana.com
 
----
+## Features
 
-## ✨ Key Features
+- **Photo upload**: HEIC/HEIF from iPhone converted and optimised server-side with Sharp
+- **Vision grading**: the model reads Swedish handwriting and mathematical notation directly from images
+- **Multi-page context**: up to 10 pages graded together
+- **Provider switching**: OpenAI (default), Anthropic, Google Gemini or Groq, chosen with `LLM_PROVIDER`
+- **Two grading paths**: a streaming path (Vercel AI SDK) for live feedback and a structured path (LangChain LCEL with a Zod schema and rubric) for validated JSON results
+- **Answer key** for the 2010–2025 tests (`public/answer-key.json`)
+- **PDF report** generated in the browser with jsPDF
 
-- **📸 iPhone Photo Processing**: Native support for HEIC/HEIF images with server-side optimization.
-- **👁️ Multimodal Vision-AI**: Intelligent OCR and reasoning that interprets complex Swedish handwriting and mathematical notation.
-- **📚 Multi-Page Context**: maintained across up to 10 pages, allowing for holistic grading of long-form solutions.
-- **🛡️ Provider-Agnostic**: Modular architecture supporting Google Gemini, OpenAI GPT-4o, and Anthropic Claude.
-- **📄 Professional PDF Reports**: Generates ink-efficient assessment reports for review and offline study.
-- **🇸🇪 Localized Awareness**: Specifically tuned for Swedish mathematical terminology and the Hvitfeldska exam archive (2010–2025).
+## Tech stack
 
----
+Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS 4, Vercel AI SDK, LangChain, Zod, Sharp, heic-convert, jsPDF, poppler `pdftotext`.
 
-## 🛠️ Technology Stack
+## How it works
 
-| Layer | Technology |
-|-------|------------|
-| **Framework** | [Next.js 16](https://nextjs.org/) (App Router), [TypeScript](https://www.typescriptlang.org/) |
-| **AI Orchestration** | [LangChain LCEL](https://js.langchain.com/), [Vercel AI SDK](https://sdk.vercel.ai/) |
-| **LLMs** | Gemini 2.0 Flash, Claude 3.5 Sonnet, GPT-4o |
-| **Utilities** | Sharp (Optimization), jsPDF (Report Generation), pdftotext (Data Extraction) |
+```mermaid
+graph TD
+    A[Upload: HEIC / JPEG / PDF] --> B{File type}
+    B -->|Image| C[Sharp: convert and optimise]
+    B -->|PDF| D[pdftotext: extract text]
+    C --> E[Vision grading, multi-page]
+    D --> F[Text grading]
+    E --> G[LLM provider]
+    F --> G
+    G --> H[Structured results]
+    H --> I[Results UI and PDF report]
+```
 
----
+API routes in `ai-math-grader-openai/src/app/api/`:
 
-## 🏗️ Architecture
+| Route | Purpose |
+|---|---|
+| `grade-image` | Vision grading of photos |
+| `grade` | Text-based grading from extracted PDF text |
+| `grade-langchain` | Structured grading with LangChain |
+| `exams` | Lists exam years and extracts their text |
 
-The system utilizes a dual-engine approach:
-1. **Streaming Engine**: Powered by Vercel AI SDK for immediate, live feedback during the grading process.
-2. **Structured Analysis Engine**: Powered by LangChain LCEL for complex reasoning, schema validation, and structured data generation.
+More detail in [ARCHITECTURE.md](ARCHITECTURE.md).
 
-For a detailed technical deep-dive, please refer to our [ARCHITECTURE.md](./ARCHITECTURE.md).
+## Getting started
 
----
-
-## 🚀 Getting Started
-
-### Prerequisites
-- Node.js 18+
-- `poppler-utils` (for PDF text extraction)
-- API Keys for your preferred provider (Google, OpenAI, or Anthropic)
-
-### Setup
+Prerequisites: Node.js 18+, `poppler-utils` (for `pdftotext`), and an API key for one provider.
 
 ```bash
-# Clone the repository
 git clone https://github.com/bluehawana/AI-Math-Grader-OpenAI.git
-cd AI-Math-Grader-OpenAI
+cd AI-Math-Grader-OpenAI/ai-math-grader-openai
 
-# Install dependencies
 npm install
-
-# Configure environment
-cp .env.example .env
-# Fill in your API keys and set LLM_PROVIDER in .env
-
-# Run development server
+cp env.example .env       # set LLM_PROVIDER and that provider's key
 npm run dev
 ```
 
----
+Environment variables (see `env.example`): `LLM_PROVIDER` (`openai`, `anthropic`, `google` or `groq`), and for the chosen provider `OPENAI_API_KEY` / `OPENAI_MODEL`, `ANTHROPIC_API_KEY` / `ANTHROPIC_MODEL`, `GOOGLE_GENERATIVE_AI_API_KEY` / `GOOGLE_MODEL`, or `GROQ_API_KEY` / `GROQ_MODEL`.
 
-## 📁 Repository Structure
-- `src/app/api/grade-image`: Vision-AI processing for handwriting and photos.
-- `src/app/api/grade`: Text-based extraction and comparisons.
-- `src/lib/providers.ts`: Global adapter for switching between AI models.
-- `src/components/GradingResults.tsx`: PDF report construction and UI visualization.
+Deployment to a Linux VPS with Next.js standalone output, PM2 and Nginx is described in [ai-math-grader-openai/DEPLOY_VPS.md](ai-math-grader-openai/DEPLOY_VPS.md).
 
----
+## Repository structure
 
-## 📄 License
+- `ai-math-grader-openai/`: the Next.js app
+  - `src/app/api/`: grading API routes
+  - `src/lib/providers.ts`: provider adapter
+  - `src/lib/langchain/`: LCEL grader, rubric and schema
+  - `src/components/`: upload, streaming output, results and PDF report
+- `exams/`: entrance test PDFs used as reference
+- `handbok/`: a study handbook for the test (Markdown, HTML, LaTeX, PDF)
+
+## License
+
 MIT License.
-
-*Created to bridge the gap between AI concepts and real-world results.*
